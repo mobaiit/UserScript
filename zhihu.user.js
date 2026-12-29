@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         知乎美化增强
-// @version      1.2.1
+// @version      1.2.2
 // @author       X.I.U（原作者）/ mobaiit（合并维护）
 // @description  知乎美化 + 知乎增强合并版：宽屏显示、暗黑模式、隐藏文章开头大图、调整图片最大高度、移除登录弹窗、屏蔽类别/用户/关键词/低赞低评、默认收起回答、默认高清原图、站外直链等
 // @match        *://www.zhihu.com/*
@@ -47,7 +47,7 @@
         ['menu_widescreenDisplayPost', '文章页(暂不可用)', '宽屏显示', false],
         ['menu_widescreenDisplayPeople', '用户主页', '用户主页', false],
         ['menu_widescreenDisplayWidth', '宽屏宽度', '宽屏宽度 (默认 1100)', '1100'],
-        ['menu_darkMode', '暗黑模式', '暗黑模式', true],
+        ['menu_darkMode', '暗黑模式', '暗黑模式', false],
         ['menu_darkModeType', '暗黑模式切换（1~4）', '暗黑模式切换', 1],
         ['menu_darkModeAuto', '暗黑模式跟随浏览器', '暗黑模式跟随浏览器', false],
         ['menu_picHeight', '调整图片最大高度', '调整图片最大高度', true],
@@ -62,7 +62,15 @@
         GM_setValue('menu_widescreenDisplayWidth', '1100');
         GM_setValue('menu_widthMigrated1100', true);
     }
-    {
+    // 暗黑默认关：旧存值 true 的一次性改回白色背景
+    if (GM_getValue('menu_darkMode') === true && !GM_getValue('menu_darkMigratedLight')) {
+        GM_setValue('menu_darkMode', false);
+        GM_setValue('menu_darkMigratedLight', true);
+    }
+    // 暗黑方案固定回 1（知乎原生深色），避免误触切到滤镜方案
+    if (GM_getValue('menu_darkModeType') !== 1 && !GM_getValue('menu_darkTypeMigrated1')) {
+        GM_setValue('menu_darkModeType', 1);
+        GM_setValue('menu_darkTypeMigrated1', true);
     }
     registerMenuCommand();
     if (window.onurlchange === undefined && !window.__zhihuMergedUrlChange) {window.__zhihuMergedUrlChange = true; addUrlChangeEvent();} // Tampermonkey v4.11 版本添加的 onurlchange 事件 grant，可以监控 pjax 等网页的 URL 变化
