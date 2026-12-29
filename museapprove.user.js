@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Muse自动确认
 // @namespace    https://muse.ai/
-// @version      1.2.0
+// @version      1.2.1
 // @description  自动点击 Muse 权限审核卡片的「允许一次」或「总是允许此站点」，支持关键词过滤、队列连续处理与暂停开关，右侧边栏悬浮，闲置自动收进边缘、悬停滑出
 // @author       zuoliang
 // @match        *://muse.ai/*
@@ -57,7 +57,7 @@
       right: '0',
       top: '50%',
       transform: 'translateY(-50%)',
-      transition: 'transform .25s ease, opacity .25s ease',
+      transition: 'transform .15s ease, opacity .15s ease',
       zIndex: '2147483647',
       padding: '8px 12px',
       borderRadius: '10px 0 0 10px',
@@ -78,7 +78,7 @@
       scheduleCollapse();
     });
     badgeEl.addEventListener('mouseenter', expandBadge);
-    badgeEl.addEventListener('mouseleave', scheduleCollapse);
+    badgeEl.addEventListener('mouseleave', () => { clearTimeout(collapseTimer); collapseTimer = setTimeout(() => { badgeCollapsed = true; renderBadge(); }, 150); }); // 移走立刻收起
     document.body.appendChild(badgeEl);
     renderBadge();
     scheduleCollapse();

@@ -1,6 +1,6 @@
 // ==UserSubscribe==
 // @name         mobaiit油猴脚本合集
-// @version      1.0.1
+// @version      1.0.2
 // @description  一键订阅 mobaiit/UserScript 精选 7 个脚本，仓库更新后自动同步增删改
 // @author       mobaiit
 // @connect      bbs.xuexiniu.com
