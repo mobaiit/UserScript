@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Muse自动确认
 // @namespace    https://muse.ai/
-// @version      1.2.1
-// @description  自动点击 Muse 权限审核卡片的「允许一次」或「总是允许此站点」，支持关键词过滤、队列连续处理与暂停开关，右侧边栏悬浮，闲置自动收进边缘、悬停滑出
+// @version      1.3.0
+// @description  自动点击 Muse 权限审核卡片的「允许一次」或「总是允许此站点」，支持关键词过滤、队列连续处理与暂停开关，侧边悬浮可拖动，松手自动吸附左右边缘，闲置收进边缘、悬停滑出
 // @author       zuoliang
 // @match        *://muse.ai/*
 // @match        *://*.muse.ai/*
@@ -42,6 +42,12 @@
   let badgeEl = null;
   let badgeCollapsed = false;
   let collapseTimer = null;
+  let badgeSide = 'right';
+  let badgeY = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem('museApproveBadgePos') || 'null');
+    if (saved && (saved.side === 'left' || saved.side === 'right')) { badgeSide = saved.side; badgeY = saved.y; }
+  } catch (e) { /* ignore */ }
 
   function log(...args) {
     console.info('[Muse自动确认]', ...args);
@@ -57,19 +63,20 @@
       right: '0',
       top: '50%',
       transform: 'translateY(-50%)',
-      transition: 'transform .15s ease, opacity .15s ease',
+      transition: 'transform .15s ease, opacity .15s ease, left .2s ease, right .2s ease, top .2s ease',
       zIndex: '2147483647',
       padding: '8px 12px',
       borderRadius: '10px 0 0 10px',
-      borderRight: 'none',
+      touchAction: 'none',
+      cursor: 'grab',
       border: '1px solid rgba(0,0,0,0.15)',
       fontSize: '12px',
       lineHeight: '1.4',
-      cursor: 'pointer',
       boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
       userSelect: 'none',
     });
     badgeEl.addEventListener('click', () => {
+      if (badgeEl.dataset.justDragged) { delete badgeEl.dataset.justDragged; return; }
       if (badgeCollapsed) { expandBadge(); return; } // 收起状态点一下只展开，不切换开关
       enabled = !enabled;
       renderBadge();
@@ -79,6 +86,39 @@
     });
     badgeEl.addEventListener('mouseenter', expandBadge);
     badgeEl.addEventListener('mouseleave', () => { clearTimeout(collapseTimer); collapseTimer = setTimeout(() => { badgeCollapsed = true; renderBadge(); }, 150); }); // 移走立刻收起
+    // 拖动：按住拖，松手自动吸附到最近的左右边缘，位置记住
+    let drag = null;
+    badgeEl.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY, moved: false };
+      badgeEl.setPointerCapture(e.pointerId);
+    });
+    badgeEl.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+      if (!drag.moved) return;
+      clearTimeout(collapseTimer);
+      badgeCollapsed = false;
+      badgeEl.style.transition = 'none';
+      badgeEl.style.left = `${e.clientX - badgeEl.offsetWidth / 2}px`;
+      badgeEl.style.right = 'auto';
+      badgeEl.style.top = `${e.clientY}px`;
+      badgeEl.style.transform = 'translateY(-50%)';
+      badgeEl.style.borderRadius = '10px';
+      renderBadgeText();
+    });
+    badgeEl.addEventListener('pointerup', (e) => {
+      if (!drag) return;
+      const wasDrag = drag.moved;
+      drag = null;
+      if (!wasDrag) return;
+      badgeSide = e.clientX < window.innerWidth / 2 ? 'left' : 'right';
+      badgeY = Math.max(40, Math.min(window.innerHeight - 40, e.clientY));
+      try { localStorage.setItem('museApproveBadgePos', JSON.stringify({ side: badgeSide, y: badgeY })); } catch (err) { /* ignore */ }
+      badgeEl.style.transition = '';
+      badgeEl.dataset.justDragged = '1';
+      renderBadge();
+      scheduleCollapse();
+    });
     document.body.appendChild(badgeEl);
     renderBadge();
     scheduleCollapse();
@@ -99,20 +139,32 @@
     }, CONFIG.autoCollapseMs);
   }
 
+  function renderBadgeText() {
+    badgeEl.textContent = badgeCollapsed
+      ? (enabled ? '✓ 自动确认' : '⏸ 已暂停')
+      : (enabled ? `Muse 自动确认：开（已批 ${approvedCount}）` : 'Muse 自动确认：已暂停');
+  }
+
   function renderBadge() {
     if (!badgeEl) return;
-    if (badgeCollapsed) {
-      // 收进右边缘，只露一小条：开=✓，暂停=⏸；悬停或点击滑出
-      badgeEl.textContent = enabled ? '✓ 自动确认' : '⏸ 已暂停';
-      badgeEl.style.transform = 'translateY(-50%) translateX(calc(100% - 22px))';
-      badgeEl.style.opacity = '0.8';
+    renderBadgeText();
+    badgeEl.style.top = badgeY ? `${badgeY}px` : '50%';
+    if (badgeSide === 'left') {
+      badgeEl.style.left = '0';
+      badgeEl.style.right = 'auto';
+      badgeEl.style.borderRadius = '0 10px 10px 0';
+      badgeEl.style.transform = badgeCollapsed
+        ? 'translateY(-50%) translateX(calc(-100% + 22px))'
+        : 'translateY(-50%)';
     } else {
-      badgeEl.textContent = enabled
-        ? `Muse 自动确认：开（已批 ${approvedCount}）`
-        : `Muse 自动确认：已暂停`;
-      badgeEl.style.transform = 'translateY(-50%)';
-      badgeEl.style.opacity = '1';
+      badgeEl.style.right = '0';
+      badgeEl.style.left = 'auto';
+      badgeEl.style.borderRadius = '10px 0 0 10px';
+      badgeEl.style.transform = badgeCollapsed
+        ? 'translateY(-50%) translateX(calc(100% - 22px))'
+        : 'translateY(-50%)';
     }
+    badgeEl.style.opacity = badgeCollapsed ? '0.8' : '1';
     badgeEl.style.background = enabled ? '#e8f5e9' : '#f5f5f5';
     badgeEl.style.color = enabled ? '#1b5e20' : '#616161';
   }
