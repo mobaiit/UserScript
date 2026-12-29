@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Muse自动确认
 // @namespace    https://muse.ai/
-// @version      1.3.0
+// @version      1.3.1
 // @description  自动点击 Muse 权限审核卡片的「允许一次」或「总是允许此站点」，支持关键词过滤、队列连续处理与暂停开关，侧边悬浮可拖动，松手自动吸附左右边缘，闲置收进边缘、悬停滑出
 // @author       zuoliang
 // @match        *://muse.ai/*
@@ -255,9 +255,7 @@
       lastClickAt = now;
       target.button.click();
       approvedCount += 1;
-      badgeCollapsed = false;
-      renderBadge();
-      scheduleCollapse();
+      renderBadge(); // 批的时候不展开，免得弹出来打扰
       log(`已自动点击「${(target.button.textContent || '').trim()}」（第 ${approvedCount} 次）`);
       break; // 本轮只点一次，下一轮交给冷却与队列推进
     }
