@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Muse自动确认
 // @namespace    https://muse.ai/
-// @version      1.1.0
-// @description  自动点击 Muse 权限审核卡片的「允许一次」或「总是允许此站点」，支持关键词过滤、队列连续处理与暂停开关，右下角小窗口闲置自动收起、悬停展开
+// @version      1.2.0
+// @description  自动点击 Muse 权限审核卡片的「允许一次」或「总是允许此站点」，支持关键词过滤、队列连续处理与暂停开关，右侧边栏悬浮，闲置自动收进边缘、悬停滑出
 // @author       zuoliang
 // @match        *://muse.ai/*
 // @match        *://*.muse.ai/*
@@ -31,7 +31,7 @@
     appearDelayMs: 800,   // 卡片出现后等待多久再点（避开动画与误触）
     cooldownMs: 1200,     // 两次点击之间的最小间隔（连续多条审核排队处理）
     scanIntervalMs: 1000, // 兜底轮询间隔（防止 SPA 局部更新漏掉 MutationObserver）
-    autoCollapseMs: 3000, // 右下角小窗口闲置多久后自动收起成小圆点（悬停展开）
+    autoCollapseMs: 3000, // 侧边小窗口闲置多久后自动收进边缘（悬停滑出）
   };
 
   const CLICKED_ATTR = 'data-tm-muse-approved';
@@ -54,11 +54,14 @@
     badgeEl.title = '点击切换 自动确认 开/关（Muse 权限申请）';
     Object.assign(badgeEl.style, {
       position: 'fixed',
-      right: '16px',
-      bottom: '16px',
+      right: '0',
+      top: '50%',
+      transform: 'translateY(-50%)',
+      transition: 'transform .25s ease, opacity .25s ease',
       zIndex: '2147483647',
-      padding: '6px 12px',
-      borderRadius: '999px',
+      padding: '8px 12px',
+      borderRadius: '10px 0 0 10px',
+      borderRight: 'none',
       border: '1px solid rgba(0,0,0,0.15)',
       fontSize: '12px',
       lineHeight: '1.4',
@@ -99,15 +102,15 @@
   function renderBadge() {
     if (!badgeEl) return;
     if (badgeCollapsed) {
-      // 收起成小圆点：开=✓，暂停=⏸；悬停或点击展开
-      badgeEl.textContent = enabled ? '✓' : '⏸';
-      badgeEl.style.padding = '6px 10px';
-      badgeEl.style.opacity = '0.75';
+      // 收进右边缘，只露一小条：开=✓，暂停=⏸；悬停或点击滑出
+      badgeEl.textContent = enabled ? '✓ 自动确认' : '⏸ 已暂停';
+      badgeEl.style.transform = 'translateY(-50%) translateX(calc(100% - 22px))';
+      badgeEl.style.opacity = '0.8';
     } else {
       badgeEl.textContent = enabled
         ? `Muse 自动确认：开（已批 ${approvedCount}）`
         : `Muse 自动确认：已暂停`;
-      badgeEl.style.padding = '6px 12px';
+      badgeEl.style.transform = 'translateY(-50%)';
       badgeEl.style.opacity = '1';
     }
     badgeEl.style.background = enabled ? '#e8f5e9' : '#f5f5f5';
