@@ -248,6 +248,8 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
 .QuestionWaiting-mainColumn {margin-right: 0 !important;}
 /* 新版布局：问题页外层容器也要限宽居中，否则主栏被拉满贴右 */
 .Question-main, .Question-mainColumn, .ListShortcut {width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; max-width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; margin-left: auto !important; margin-right: auto !important; float: none !important; box-sizing: border-box !important;}
+/* 新版问题页类名已变，用结构选择器限宽 */
+.AnswerItem, .ContentItem, div:has(> h1), div:has(> .RichContent-inner) {max-width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;}
 .Question-main {display: flex !important; justify-content: center !important;}
 .Question-mainColumn {flex: 0 1 auto !important;}
 .QuestionHeader-content {width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; max-width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;}
