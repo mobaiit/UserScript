@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         知乎美化增强
-// @version      1.0.0
+// @version      1.1.0
 // @author       X.I.U（原作者）/ mobaiit（合并维护）
 // @description  知乎美化 + 知乎增强合并版：宽屏显示、暗黑模式、隐藏文章开头大图、调整图片最大高度、移除登录弹窗、屏蔽类别/用户/关键词/低赞低评、默认收起回答、默认高清原图、站外直链等
 // @match        *://www.zhihu.com/*
@@ -46,7 +46,7 @@
         ['menu_widescreenDisplayCollection', '收藏页', '宽屏显示', true],
         ['menu_widescreenDisplayPost', '文章页(暂不可用)', '宽屏显示', false],
         ['menu_widescreenDisplayPeople', '用户主页', '用户主页', false],
-        ['menu_widescreenDisplayWidth', '宽屏宽度', '宽屏宽度 (默认 1000)', '1000'],
+        ['menu_widescreenDisplayWidth', '宽屏宽度', '宽屏宽度 (默认 1280)', '1280'],
         ['menu_darkMode', '暗黑模式', '暗黑模式', true],
         ['menu_darkModeType', '暗黑模式切换（1~4）', '暗黑模式切换', 1],
         ['menu_darkModeAuto', '暗黑模式跟随浏览器', '暗黑模式跟随浏览器', false],
@@ -56,6 +56,13 @@
     ], menu_ID = [];
     for (let i=0;i<menu_ALL.length;i++){ // 如果读取到的值为 null 就写入默认值
         if (GM_getValue(menu_ALL[i][0]) == null){GM_setValue(menu_ALL[i][0], menu_ALL[i][3])};
+    }
+    // 旧默认宽度 1000 在大屏上太窄，自动升到 1280（只升一次，用户改过的不动）
+    if (GM_getValue('menu_widescreenDisplayWidth') == '1000' && !GM_getValue('menu_widthMigrated1280')) {
+        GM_setValue('menu_widescreenDisplayWidth', '1280');
+        GM_setValue('menu_widthMigrated1280', true);
+    }
+    {
     }
     registerMenuCommand();
     if (window.onurlchange === undefined && !window.__zhihuMergedUrlChange) {window.__zhihuMergedUrlChange = true; addUrlChangeEvent();} // Tampermonkey v4.11 版本添加的 onurlchange 事件 grant，可以监控 pjax 等网页的 URL 变化
@@ -232,14 +239,14 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
             style_widescreenDisplayIndex = `/* 宽屏显示 - 首页 */
 .Topstory-mainColumn, .QuestionWaiting-mainColumn {width: inherit !important;}
 .Topstory-mainColumn~div,[data-za-detail-view-path-module="RightSideBar"] {display: none !important;}
-.Topstory-container {width: ${GM_getValue('menu_widescreenDisplayWidth')}px;}
+.Topstory-container {width: ${GM_getValue('menu_widescreenDisplayWidth')}px; max-width: 94vw !important; margin: 0 auto !important;}
 @media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Topstory-container {width: 97% !important;}}
 `,
             style_widescreenDisplayQuestion = `/* 宽屏显示 - 问题页 */
 .QuestionWaiting-mainColumn {width: inherit !important;}
 .Question-mainColumn+div,[data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn, .GlobalSideBar {display: none !important;}
 .QuestionWaiting-mainColumn {margin-right: 0 !important;}
-.Question-mainColumn, .ListShortcut {width: ${GM_getValue('menu_widescreenDisplayWidth')}px; margin: auto!important;}
+.Question-mainColumn, .ListShortcut {width: ${GM_getValue('menu_widescreenDisplayWidth')}px; max-width: 94vw !important; margin: auto!important;}
 @media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Question-mainColumn, .ListShortcut {width: auto !important;}}
 @media only screen and (max-width: ${GM_getValue('menu_widescreenDisplayWidth')-100}px) {.Question-mainColumn, .ListShortcut {width: 98.5% !important;}}
 .AuthorInfo {max-width: 100% !important;}
@@ -247,13 +254,13 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
             style_widescreenDisplaySearch = `/* 宽屏显示 - 搜索页 */
 .SearchMain, .App-main>[data-za-detail-view-path-module=TopicItem]>div:first-child {width: inherit !important;}
 .SearchMain+div,  .App-main>[data-za-detail-view-path-module=TopicItem]>div:not(:first-child) {display: none !important;}
-.Search-container, .App-main>[data-za-detail-view-path-module=TopicItem] {width: ${GM_getValue('menu_widescreenDisplayWidth')}px;}
+.Search-container, .App-main>[data-za-detail-view-path-module=TopicItem] {width: ${GM_getValue('menu_widescreenDisplayWidth')}px; max-width: 94vw !important; margin: 0 auto !important;}
 @media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Search-container, .App-main>[data-za-detail-view-path-module=TopicItem] {width: 97.5% !important;}}
 `,
             style_widescreenDisplayCollection = `/* 宽屏显示 - 收藏页 */
 .CollectionsDetailPage-mainColumn {width: inherit !important;}
 .CollectionsDetailPage-mainColumn+div {display: none !important;}
-.CollectionsDetailPage {width: ${GM_getValue('menu_widescreenDisplayWidth')}px;}
+.CollectionsDetailPage {width: ${GM_getValue('menu_widescreenDisplayWidth')}px; max-width: 94vw !important; margin: 0 auto !important;}
 @media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.CollectionsDetailPage {width: 98.5% !important;}}
 `,
             style_widescreenDisplayPost = `/* 宽屏显示 - 文章页 */
