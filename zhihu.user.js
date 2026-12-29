@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         知乎美化增强
-// @version      1.2.0
+// @version      1.2.1
 // @author       X.I.U（原作者）/ mobaiit（合并维护）
 // @description  知乎美化 + 知乎增强合并版：宽屏显示、暗黑模式、隐藏文章开头大图、调整图片最大高度、移除登录弹窗、屏蔽类别/用户/关键词/低赞低评、默认收起回答、默认高清原图、站外直链等
 // @match        *://www.zhihu.com/*
@@ -246,7 +246,11 @@ html[data-theme=light] .AppHeader-notifications:not([aria-label=通知])>div:fir
 .QuestionWaiting-mainColumn {width: inherit !important;}
 .Question-mainColumn+div,[data-za-detail-view-path-module="RightSideBar"], .Question-sideColumn, .GlobalSideBar {display: none !important;}
 .QuestionWaiting-mainColumn {margin-right: 0 !important;}
-.Question-mainColumn, .ListShortcut {width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; margin: auto!important; box-sizing: border-box !important;}
+/* 新版布局：问题页外层容器也要限宽居中，否则主栏被拉满贴右 */
+.Question-main, .Question-mainColumn, .ListShortcut {width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; max-width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; margin-left: auto !important; margin-right: auto !important; float: none !important; box-sizing: border-box !important;}
+.Question-main {display: flex !important; justify-content: center !important;}
+.Question-mainColumn {flex: 0 1 auto !important;}
+.QuestionHeader-content {width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; max-width: min(${GM_getValue('menu_widescreenDisplayWidth')}px, calc(100vw - 360px)) !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box !important;}
 @media only screen and (max-width: ${Number(GM_getValue('menu_widescreenDisplayWidth'))+50}px) {.Question-mainColumn, .ListShortcut {width: auto !important;}}
 @media only screen and (max-width: ${GM_getValue('menu_widescreenDisplayWidth')-100}px) {.Question-mainColumn, .ListShortcut {width: 98.5% !important;}}
 .AuthorInfo {max-width: 100% !important;}
