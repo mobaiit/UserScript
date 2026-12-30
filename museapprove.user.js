@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Muse 审批助手
 // @namespace    https://muse.ai/
-// @version      3.1.0
-// @description  自动确认 Muse 审批卡，按请求去重；优先选择长期允许选项，菜单不可用时按规则回退，结账类审批不处理。
+// @version      3.2.0
+// @description  自动确认 Muse 审批卡，按请求去重；优先选择长期允许选项，菜单不可用时按规则回退，结账类审批不处理；带暂停开关与关键词过滤。
 // @author       mobaiit
 // @match        https://muse.ai/*
 // @match        https://*.muse.ai/*
@@ -18,7 +18,17 @@
 (() => {
   'use strict';
 
-  const version = '3.1.0';
+  const version = '3.2.0';
+
+  const CONFIG = {
+    // 关键词过滤（匹配卡片内文本，含域名/端口）：
+    // - 两个都留空 [] 表示全部自动同意
+    // - ONLY_KEYWORDS 非空时，只自动同意包含任一关键词的申请
+    // - BLOCK_KEYWORDS 命中任一关键词时跳过，交给你手动处理
+    ONLY_KEYWORDS: [],
+    BLOCK_KEYWORDS: [],
+    autoCollapseMs: 3000, // 侧边开关闲置多久后自动收进边缘（悬停滑出）
+  };
   const instance = Symbol.for('muse-approval-helper:v3:running');
   if (document[instance]) return;
   document[instance] = true;
@@ -30,6 +40,8 @@
   const optionSelector = '[role="menuitem"],[role="option"],button';
   const storeKey = 'muse-approval-helper:v3:decisions';
   const holdKey = 'muse-approval-helper:v3:manual';
+  const enabledKey = 'muse-approval-helper:v3:enabled';
+  const badgePosKey = 'muse-approval-helper:v3:badge-pos';
   const decisionTTL = 7 * 24 * 60 * 60_000;
   const menuWait = 1800;
   const positionWait = 350;
@@ -53,6 +65,18 @@
   let activeRequest = null;
   let timer = null;
   let running = false;
+  let helperEnabled = true;
+  try { helperEnabled = localStorage.getItem(enabledKey) !== '0'; } catch { /* default on */ }
+  let approvedCount = 0;
+  let badgeEl = null;
+  let badgeCollapsed = false;
+  let collapseTimer = null;
+  let badgeSide = 'right';
+  let badgeY = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(badgePosKey) || 'null');
+    if (saved && (saved.side === 'left' || saved.side === 'right')) { badgeSide = saved.side; badgeY = saved.y; }
+  } catch { /* ignore */ }
 
   // Card trace owns its state and only consumes observations. No return value is used by the helper.
   const cardTrace = (() => {
@@ -380,6 +404,8 @@
     }
     if (!markDecision(approval, Date.now())) return 'waiting_for_result';
     target.click();
+    approvedCount += 1;
+    renderBadgeText();
     observeCardTrace('record', id, 'dispatch', 'clicked', true);
     console.info('[Muse approval] decision submitted once');
     return 'submitted';
@@ -494,6 +520,125 @@
     return positionAndSubmit(card, id, primary, trigger ? 'fallback' : 'primary', null, state, now);
   }
 
+
+  function keywordAllowed(card) {
+    const only = CONFIG.ONLY_KEYWORDS.filter(Boolean);
+    const block = CONFIG.BLOCK_KEYWORDS.filter(Boolean);
+    if (!only.length && !block.length) return true;
+    const text = card.innerText || card.textContent || '';
+    if (block.some(kw => text.includes(kw))) return false;
+    return !only.length || only.some(kw => text.includes(kw));
+  }
+
+  function setEnabled(next) {
+    helperEnabled = next;
+    try { localStorage.setItem(enabledKey, helperEnabled ? '1' : '0'); } catch { /* ignore */ }
+    renderBadge();
+    publish(helperEnabled ? 'idle' : 'paused');
+    schedule();
+  }
+
+  function createBadge() {
+    if (badgeEl || !document.body) return;
+    badgeEl = document.createElement('button');
+    badgeEl.type = 'button';
+    badgeEl.title = '点击切换 自动确认 开/关（Muse 审批助手）';
+    Object.assign(badgeEl.style, {
+      position: 'fixed', right: '0', top: '50%', transform: 'translateY(-50%)',
+      transition: 'transform .15s ease, opacity .15s ease, left .2s ease, right .2s ease, top .2s ease',
+      zIndex: '2147483647', padding: '8px 12px', borderRadius: '10px 0 0 10px',
+      touchAction: 'none', cursor: 'grab', border: '1px solid rgba(0,0,0,0.15)',
+      fontSize: '12px', lineHeight: '1.4', boxShadow: '0 2px 8px rgba(0,0,0,0.12)', userSelect: 'none',
+    });
+    badgeEl.addEventListener('click', () => {
+      if (badgeEl.dataset.justDragged) { delete badgeEl.dataset.justDragged; return; }
+      if (badgeCollapsed) { expandBadge(); return; }
+      setEnabled(!helperEnabled);
+      scheduleCollapse();
+    });
+    badgeEl.addEventListener('mouseenter', expandBadge);
+    badgeEl.addEventListener('mouseleave', () => {
+      clearTimeout(collapseTimer);
+      collapseTimer = setTimeout(() => { badgeCollapsed = true; renderBadge(); }, 150);
+    });
+    let drag = null;
+    badgeEl.addEventListener('pointerdown', event => {
+      drag = {x: event.clientX, y: event.clientY, moved: false};
+      badgeEl.setPointerCapture(event.pointerId);
+    });
+    badgeEl.addEventListener('pointermove', event => {
+      if (!drag) return;
+      if (Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y) > 4) drag.moved = true;
+      if (!drag.moved) return;
+      clearTimeout(collapseTimer);
+      badgeCollapsed = false;
+      badgeEl.style.transition = 'none';
+      badgeEl.style.left = `${event.clientX - badgeEl.offsetWidth / 2}px`;
+      badgeEl.style.right = 'auto';
+      badgeEl.style.top = `${event.clientY}px`;
+      badgeEl.style.transform = 'translateY(-50%)';
+      badgeEl.style.borderRadius = '10px';
+      renderBadgeText();
+    });
+    badgeEl.addEventListener('pointerup', event => {
+      if (!drag) return;
+      const wasDrag = drag.moved;
+      drag = null;
+      if (!wasDrag) return;
+      badgeSide = event.clientX < window.innerWidth / 2 ? 'left' : 'right';
+      badgeY = Math.max(40, Math.min(window.innerHeight - 40, event.clientY));
+      try { localStorage.setItem(badgePosKey, JSON.stringify({side: badgeSide, y: badgeY})); } catch { /* ignore */ }
+      badgeEl.style.transition = '';
+      badgeEl.dataset.justDragged = '1';
+      renderBadge();
+      scheduleCollapse();
+    });
+    document.body.appendChild(badgeEl);
+    renderBadge();
+    scheduleCollapse();
+  }
+
+  function expandBadge() {
+    clearTimeout(collapseTimer);
+    if (!badgeCollapsed) return;
+    badgeCollapsed = false;
+    renderBadge();
+  }
+
+  function scheduleCollapse() {
+    clearTimeout(collapseTimer);
+    collapseTimer = setTimeout(() => { badgeCollapsed = true; renderBadge(); }, CONFIG.autoCollapseMs);
+  }
+
+  function renderBadgeText() {
+    if (!badgeEl) return;
+    badgeEl.textContent = badgeCollapsed
+      ? (helperEnabled ? '✓ 自动确认' : '⏸ 已暂停')
+      : (helperEnabled ? `Muse 审批助手：开（已批 ${approvedCount}）` : 'Muse 审批助手：已暂停');
+  }
+
+  function renderBadge() {
+    if (!badgeEl) return;
+    renderBadgeText();
+    badgeEl.style.top = badgeY ? `${badgeY}px` : '50%';
+    if (badgeSide === 'left') {
+      badgeEl.style.left = '0';
+      badgeEl.style.right = 'auto';
+      badgeEl.style.borderRadius = '0 10px 10px 0';
+      badgeEl.style.transform = badgeCollapsed
+        ? 'translateY(-50%) translateX(calc(-100% + 22px))' : 'translateY(-50%)';
+    } else {
+      badgeEl.style.right = '0';
+      badgeEl.style.left = 'auto';
+      badgeEl.style.borderRadius = '10px 0 0 10px';
+      badgeEl.style.transform = badgeCollapsed
+        ? 'translateY(-50%) translateX(calc(100% - 22px))' : 'translateY(-50%)';
+    }
+    badgeEl.style.opacity = badgeCollapsed ? '0.8' : '1';
+    badgeEl.style.background = helperEnabled ? '#e8f5e9' : '#f5f5f5';
+    badgeEl.style.color = helperEnabled ? '#1b5e20' : '#616161';
+  }
+
   function reviewPending(now) {
     const banners = [...document.querySelectorAll(bannerSelector)].filter(visible);
     const buttons = [...document.querySelectorAll(bannerSelector + ' button')].filter(el =>
@@ -549,6 +694,9 @@
       } else if (!approvalFor(card)) {
         observeCardTrace('record', approval.approvalId, 'match', 'not_actionable');
         statuses.push('request_not_actionable');
+      } else if (!keywordAllowed(card)) {
+        observeCardTrace('record', approval.approvalId, 'match', 'keyword_filtered');
+        statuses.push('keyword_filtered');
       } else {
         candidates.set(approval.approvalId, {card, approval});
         observeCardTrace('record', approval.approvalId, 'match', 'matched');
@@ -581,6 +729,7 @@
   }
 
   function tick() {
+    if (!helperEnabled) { publish('paused'); return; }
     if (running) return;
     if (!navigator.locks?.request) {
       publish('locking_unavailable');
@@ -610,6 +759,7 @@
     timer = setTimeout(() => { timer = null; urgent = false; tick(); }, priority ? 32 : 160);
   }
 
+  createBadge();
   const surfaces = [cardSelector, bannerSelector].join(',');
   function mutations(batch) {
     if (urgent) return;
@@ -635,7 +785,12 @@
   document.addEventListener('visibilitychange', schedule);
   window.addEventListener('resize', schedule);
   window.addEventListener('storage', event => {
-    if (event.key === storeKey || event.key === holdKey || event.key === null) schedule();
+    if (event.key === enabledKey) {
+      helperEnabled = event.newValue !== '0';
+      renderBadge();
+      publish(helperEnabled ? 'idle' : 'paused');
+    }
+    if (event.key === storeKey || event.key === holdKey || event.key === enabledKey || event.key === null) schedule();
   });
   setInterval(tick, 1200);
   tick();
