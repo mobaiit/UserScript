@@ -14,6 +14,7 @@
 | :---- | :---- | :----: |
 | **LinuxDo论坛增强** | 只看楼主/某人、楼主标记、关注词高亮、隐藏已读、快捷回复、本地收藏 | [安装](https://raw.githubusercontent.com/mobaiit/UserScript/master/linuxdo.user.js) |
 | **museapproveplus** | 1.3.1版本的增强版 | [安装](https://raw.githubusercontent.com/mobaiit/UserScript/master/museapprove.user.js) |
+| **Muse自动确认 1.3.1** | 1.3.1 原版，保留不更新 | [安装](https://raw.githubusercontent.com/mobaiit/UserScript/master/museapprove-1.3.1.user.js) |
 | **文本选中复制** | 解除网站复制限制，支持百度文库、腾讯文档、知乎、语雀等 | [安装](https://raw.githubusercontent.com/mobaiit/UserScript/master/textcopy.user.js) |
 | **GitHub高速下载** | 加速下载 Clone/Release/Raw/Code(ZIP) 等文件 | [安装](https://raw.githubusercontent.com/mobaiit/UserScript/master/githubdownload.user.js) |
 | **知乎美化增强** | 宽屏、暗黑模式、隐藏文章大图 + 移除登录弹窗、屏蔽类别/用户/关键词/低赞低评、默认高清原图、站外直链 | [安装](https://raw.githubusercontent.com/mobaiit/UserScript/master/zhihu.user.js) |
