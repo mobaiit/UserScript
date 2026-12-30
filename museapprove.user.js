@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Muse 审批助手
+// @name         museapproveplus
 // @namespace    https://muse.ai/
-// @version      3.2.0
-// @description  自动确认 Muse 审批卡，按请求去重；优先选择长期允许选项，菜单不可用时按规则回退，结账类审批不处理；带暂停开关与关键词过滤。
+// @version      2.0.0
+// @description  1.3.1版本的增强版：自动确认 Muse 审批卡，按请求去重；优先选择长期允许选项，菜单不可用时按规则回退，结账类审批不处理；带暂停开关与关键词过滤。
 // @author       mobaiit
 // @match        https://muse.ai/*
 // @match        https://*.muse.ai/*
@@ -18,7 +18,7 @@
 (() => {
   'use strict';
 
-  const version = '3.2.0';
+  const version = '2.0.0';
 
   const CONFIG = {
     // 关键词过滤（匹配卡片内文本，含域名/端口）：
