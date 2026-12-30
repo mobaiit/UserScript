@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name         museapproveplus
+// @name         Muse自动审批Plus
 // @namespace    https://muse.ai/
 // @version      2.0.0
 // @description  1.3.1版本的增强版
@@ -542,7 +542,7 @@
     if (badgeEl || !document.body) return;
     badgeEl = document.createElement('button');
     badgeEl.type = 'button';
-    badgeEl.title = '点击切换 自动确认 开/关（Muse 审批助手）';
+    badgeEl.title = '点击切换 自动确认 开/关（Muse自动审批Plus）';
     Object.assign(badgeEl.style, {
       position: 'fixed', right: '0', top: '50%', transform: 'translateY(-50%)',
       transition: 'transform .15s ease, opacity .15s ease, left .2s ease, right .2s ease, top .2s ease',
@@ -614,7 +614,7 @@
     if (!badgeEl) return;
     badgeEl.textContent = badgeCollapsed
       ? (helperEnabled ? '✓ 自动确认' : '⏸ 已暂停')
-      : (helperEnabled ? `Muse 审批助手：开（已批 ${approvedCount}）` : 'Muse 审批助手：已暂停');
+      : (helperEnabled ? `Muse自动审批Plus：开（已批 ${approvedCount}）` : 'Muse自动审批Plus：已暂停');
   }
 
   function renderBadge() {
