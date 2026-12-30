@@ -29,7 +29,7 @@
     BLOCK_KEYWORDS: [],
     autoCollapseMs: 3000, // 侧边开关闲置多久后自动收进边缘（悬停滑出）
   };
-  const instance = Symbol.for('muse-approval-helper:v3:running');
+  const instance = Symbol.for('web-approval-helper:v3:running');
   if (document[instance]) return;
   document[instance] = true;
   const cardSelector = '[data-testid="hatch-inline-approval-card"][data-hatch-single-approval="true"]';
@@ -38,8 +38,8 @@
   const triggerSelector = 'button[aria-haspopup="menu"]';
   const menuSelector = '[role="menu"],[role="listbox"]';
   const optionSelector = '[role="menuitem"],[role="option"],button';
-  const storeKey = 'muse-approval-helper:v3:decisions';
-  const holdKey = 'muse-approval-helper:v3:manual';
+  const storeKey = 'web-approval-helper:v3:decisions';
+  const holdKey = 'web-approval-helper:v3:manual';
   const enabledKey = 'muse-approval-helper:v3:enabled';
   const badgePosKey = 'muse-approval-helper:v3:badge-pos';
   const decisionTTL = 7 * 24 * 60 * 60_000;
